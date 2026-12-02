@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import joblib
+import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
@@ -14,6 +15,7 @@ from sklearn.tree import DecisionTreeRegressor
 PROJECT_DIR = Path(__file__).resolve().parent
 DATA_PATH = PROJECT_DIR / "rent_data.xlsx"
 MODEL_PATH = PROJECT_DIR / "model.joblib"
+PREDICTION_PLOT_PATH = PROJECT_DIR / "prediction_result.png"
 FEATURE_COLUMNS = [
     "전용면적(m²)",
     "보증금(만원)",
@@ -121,6 +123,7 @@ def main():
     )
     best_model = best_search.best_estimator_
     joblib.dump(best_model, MODEL_PATH)
+    best_predictions = best_model.predict(X_test)
 
     print(f"전체 월세 데이터 수: {len(df)}")
     print(f"학습 데이터 수: {len(X_train)}")
@@ -138,9 +141,22 @@ def main():
         print(f"  최적 매개변수: {search.best_params_}")
 
     print(f"\n교차 검증 기준 최적 모델: {best_name}")
-    print(f"최적 모델 테스트 MAE: {mean_absolute_error(y_test, best_model.predict(X_test)):.2f}만 원")
-    print(f"최적 모델 테스트 R²: {r2_score(y_test, best_model.predict(X_test)):.4f}")
+    print(f"최적 모델 테스트 MAE: {mean_absolute_error(y_test, best_predictions):.2f}만 원")
+    print(f"최적 모델 테스트 R²: {r2_score(y_test, best_predictions):.4f}")
     print(f"모델 저장 위치: {MODEL_PATH}")
+
+    low = min(y_test.min(), best_predictions.min())
+    high = max(y_test.max(), best_predictions.max())
+    plt.figure(figsize=(7, 6))
+    plt.scatter(y_test, best_predictions, alpha=0.6)
+    plt.plot([low, high], [low, high], "r--")
+    plt.xlabel("Actual Monthly Rent (10,000 KRW)")
+    plt.ylabel("Predicted Monthly Rent (10,000 KRW)")
+    plt.title("Actual vs. Predicted Monthly Rent (Tuned Best Model)")
+    plt.tight_layout()
+    plt.savefig(PREDICTION_PLOT_PATH, dpi=300)
+    plt.close()
+    print(f"최적 모델 테스트 예측 그래프 저장 위치: {PREDICTION_PLOT_PATH}")
 
 
 if __name__ == "__main__":
